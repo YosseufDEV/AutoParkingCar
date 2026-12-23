@@ -25,10 +25,10 @@ MARKER_SIZE_M = 0.045           # Outer BLACK square border of ArUco marker (45 
 MARKER_HEIGHT_M = 0.068         # Floor -> marker surface (162 mm); fine-tune with '[' / ']'
 MARKER_YAW_OFFSET_DEG = 0.0     # Offset if marker "up" differs from car forward axis
 
-MARKER_FROM_FRONT_M = 0.150     
+MARKER_FROM_FRONT_M = 0.150
 MARKER_MEAS_TO_CENTER = False    # False if MARKER_FROM_FRONT_M hits the leading black edge
-MARKER_LEFT_M = 0.060           
-MARKER_RIGHT_M = 0.053         
+MARKER_LEFT_M = 0.060
+MARKER_RIGHT_M = 0.053
 
 # Derived offsets: marker center -> drive axle center (floor plane)
 _MARKER_FROM_REAR_M = (
@@ -118,3 +118,56 @@ MAZE_IMAGE_CANDIDATES = (
     "Untitled.jpg",
     "Untitled.png",
 )
+
+
+# ============================================================================
+#  AUTO-PARKING ADDITIONS
+# ============================================================================
+
+# --- Green Parking Spot Detection -------------------------------------------
+# Tune GREEN_HSV_* for the exact shade of your painted spot / lighting.
+GREEN_HSV_LOWER = (35, 60, 50)       # HSV lower bound for "green"
+GREEN_HSV_UPPER = (85, 255, 255)     # HSV upper bound for "green"
+GREEN_MIN_AREA_RATIO = 0.004         # Min spot area as fraction of frame (ignore specks)
+GREEN_REQUIRE_INSIDE_ARENA = True    # Only accept green inside the white arena floor
+GREEN_SELECT = "largest"             # "largest" green blob == the parking spot
+GREEN_PERSIST_FRAMES = 15            # Keep last spot if briefly lost (anti-flicker)
+GREEN_REPLAN_MOVE_PX = 40.0          # Replan if spot center drifts more than this (px)
+SPOT_PX_PER_M_FALLBACK = 700.0       # Metric scale guess if no car pose (tune to camera)
+
+# --- Parking Planner (minimal straight / point turns) -----------------------
+ALIGN_TO_SPOT = True                 # Finish aligned to the spot's long axis (adds <=1 turn)
+PLAN_TURN_TOL_DEG = 5.0              # Heading error counted as "aligned" (deg)
+PLAN_DRIVE_DONE_CM = 3.0             # Distance to a leg endpoint counted as "arrived" (cm)
+PLAN_ALIGN_TOL_DEG = 4.0             # Final alignment tolerance (deg)
+DRIVE_TURN_HYST_DEG = 2.0            # Hysteresis: don't flip DRIVE->TURN on tiny jitter
+CHECKPOINT_DWELL_TICKS = 6           # STOP-in-place (PWM=0) ticks when a checkpoint is reached
+
+# --- Movement Controller -> high-level commands -----------------------------
+# The PC sends forward-only PWM for DRIVE. TURN is executed by the Webots/ESP32
+# gyro loop, so there are no PC-side differential turn PWM commands.
+PWM_MIN = 100                        # Minimum forward DRIVE PWM (motor dead-zone)
+PWM_MAX = 255                        # Maximum forward PWM
+CRUISE_PWM = 165                     # Forward cruise PWM while driving a leg
+DRIVE_DIST_GAIN = 0.06               # Extra forward PWM per px of remaining distance (capped)
+
+# Legacy differential-PWM tunables are retained only so older configs still import.
+# They are NOT used by the high-level controller or the gyro-based actuators.
+TURN_BASE_PWM = 110                  # legacy / unused
+TURN_ERR_GAIN = 120.0                # legacy / unused
+TURN_ERR_MAX = 110                   # legacy / unused
+HEAD_CORRECT_GAIN = 220.0            # legacy / unused
+HEAD_CORRECT_MAX = 70                # legacy / unused
+STRAIGHT_CORRECT_GAIN = 90.0         # legacy / unused
+STRAIGHT_CORRECT_MAX = 35            # legacy / unused
+TURN_SIGN = 1                        # legacy / unused; calibrate actuator GYRO_SIGN instead
+SPEED_SIGN = 1                       # legacy / unused
+CAR_POSE_EMA_TAU = 0.03              # Light EMA smoothing of detected car heading (sec, low lag)
+CONTROL_DT_S = 0.033                 # Assumed control period for EMA
+CAR_LOST_TIMEOUT_S = 0.6             # If car unseen this long, stop (safety)
+REPARK_DRIFT_CM = 10.0               # Auto-replan if a parked car is bumped this far
+HEADING_PRINT_DT_S = 0.4              # Throttle for the console ArUco-angle print (sec)
+
+# --- Display ---
+SHOW_PLAN = True
+SHOW_SPOT = True
